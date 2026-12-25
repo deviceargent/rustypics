@@ -1,9 +1,12 @@
+// App GUI de Windows: sin ventana de consola detrás.
+#![windows_subsystem = "windows"]
+
 //! Visor de imágenes nativo y ultraligero para Windows.
 //!
 //! Stack: eframe/egui 0.31 + image 0.25 + webp-animation + rfd + trash.
-//! Estética: Dark Aero Acrylic (marco acrílico negro, banda diagonal, barra
-//! de controles inspirada en el Visualizador de fotos de Windows 7, íconos
-//! estilo Windows Live Messenger 2009 incrustados con include_bytes!).
+//! Estética: barra de controles inspirada en el Visualizador de fotos de
+//! Windows 7, íconos estilo Windows Live Messenger 2009 incrustados con
+//! include_bytes!.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -821,6 +824,7 @@ mod registry {
             cbData: u32,
         ) -> i32;
         fn RegDeleteTreeW(hKey: *mut c_void, lpSubKey: *const u16) -> i32;
+        fn RegDeleteValueW(hKey: *mut c_void, lpValueName: *const u16) -> i32;
         fn RegCloseKey(hKey: *mut c_void) -> i32;
     }
 
@@ -858,34 +862,63 @@ mod registry {
             "",
             &format!("RustyPics image (.{})", ext),
         );
-        // DefaultIcon: sin esto Windows muestra el ícono genérico de exe
-        // en el diálogo "Abrir con" y en la vista de Explorer.
+        // DefaultIcon: subclave con el valor por defecto (no un valor
+        // nombrado "DefaultIcon" en la ProgID). Sin esto, Explorer muestra
+        // el ícono genérico de exe en el diálogo "Abrir con".
         let exe = std::env::current_exe()
             .ok()
             .map(|p| p.to_string_lossy().replace('"', ""));
         let ok_icon = match &exe {
             Some(path) => set_str(
                 HKEY_CLASSES_ROOT,
-                &progid,
-                "DefaultIcon",
+                &format!(r"{progid}\DefaultIcon"),
+                "",
                 &format!("{path},0"),
             ),
+            None => false,
+        };
+        // FriendlyAppName: lo que el diálogo "Abrir con" muestra en vez de
+        // "rustypics.exe" (HKCR\Applications\<exe>\FriendlyAppName).
+        let ok_app = match &exe {
+            Some(path) => {
+                let fname = std::path::Path::new(path)
+                    .file_name()
+                    .map(|f| f.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| "rustypics.exe".to_owned());
+                set_str(
+                    HKEY_CLASSES_ROOT,
+                    &format!(r"Applications\{fname}\FriendlyAppName"),
+                    "",
+                    "RustyPics",
+                )
+            }
             None => false,
         };
         let ok2 = set_str(HKEY_CLASSES_ROOT, &format!(r"{progid}\shell\open\command"), "", cmd);
         // ext → ProgID (en HKCR\.<ext>, para no tocar la rama de usuario)
         let ok3 = set_str(HKEY_CLASSES_ROOT, &format!(".{}", ext), "", &progid);
-        ok && ok_icon && ok2 && ok3
+        ok && ok_icon && ok_app && ok2 && ok3
     }
 
-    /// Borra la ProgID y la entrada de la extensión.
+    /// Borra la ProgID y la entrada de la extensión (solo el valor
+    /// por defecto de .<ext>, no la clave entera: esa tiene Content Type,
+    /// PerceivedType y OpenWithProgids del sistema).
     pub fn unassociate(ext: &str) -> bool {
         let progid = format!("RustyPics.{}", ext.to_ascii_lowercase());
         unsafe {
             let p = wide(&progid);
             let r1 = RegDeleteTreeW(HKEY_CLASSES_ROOT, p.as_ptr());
+            // solo el valor por defecto de .<ext>
+            let mut h: *mut c_void = std::ptr::null_mut();
             let e = wide(&format!(".{}", ext));
-            let r2 = RegDeleteTreeW(HKEY_CLASSES_ROOT, e.as_ptr());
+            let opened = RegOpenKeyExW(HKEY_CLASSES_ROOT, e.as_ptr(), 0, 0x20006, &mut h);
+            let r2 = if opened == 0 && !h.is_null() {
+                let ok = RegDeleteValueW(h, std::ptr::null());
+                RegCloseKey(h);
+                ok
+            } else {
+                0
+            };
             // ERROR_FILE_NOT_EXISTS (2) cuenta como "ya no existe": éxito
             (r1 == 0 || r1 == 2) && (r2 == 0 || r2 == 2)
         }

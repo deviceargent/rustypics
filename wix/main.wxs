@@ -56,6 +56,11 @@
                             Part='last'
                             Action='set'
                             System='no'/>
+                        <!-- Nombre amigable: el dialogo "Abrir con" muestra
+                             "RustyPics" en vez de "rustypics.exe". -->
+                        <RegistryValue Root='HKCR' Key='Applications\rustypics.exe' Name='FriendlyAppName' Type='string' Value='RustyPics' KeyPath='no'/>
+                        <RegistryValue Root='HKCR' Key='Applications\rustypics.exe\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0' KeyPath='no'/>
+                        <RegistryValue Root='HKCR' Key='Applications\rustypics.exe\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"' KeyPath='no'/>
                     </Component>
                 </Directory>
             </Directory>
@@ -89,6 +94,15 @@
             Absent='disallow'>
 
             <ComponentRef Id='MainExecutable'/>
+            <ComponentRef Id='AssocPng'/>
+            <ComponentRef Id='AssocJpg'/>
+            <ComponentRef Id='AssocJpeg'/>
+            <ComponentRef Id='AssocGif'/>
+            <ComponentRef Id='AssocWebp'/>
+            <ComponentRef Id='AssocBmp'/>
+            <ComponentRef Id='AssocIco'/>
+            <ComponentRef Id='AssocTif'/>
+            <ComponentRef Id='AssocTiff'/>
 
             <Feature
                 Id='Shortcuts'
@@ -101,6 +115,66 @@
         </Feature>
 
         <SetProperty Id='ARPINSTALLLOCATION' Value='[APPLICATIONFOLDER]' After='CostFinalize'/>
+
+        <!-- Asociaciones de archivos: ProgID RustyPics.<ext> con DefaultIcon
+             y comando de apertura. El instalador las crea; el engranaje de
+             opciones puede quitarlas. -->
+        <DirectoryRef Id='TARGETDIR'>
+        <Component Id='AssocPng' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.png' Type='string' Value='RustyPics image (.png)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.png\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.png\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.png' Type='string' Value='RustyPics.png'/>
+        </Component>
+        <Component Id='AssocJpg' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.jpg' Type='string' Value='RustyPics image (.jpg)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.jpg\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.jpg\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.jpg' Type='string' Value='RustyPics.jpg'/>
+        </Component>
+        <Component Id='AssocJpeg' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.jpeg' Type='string' Value='RustyPics image (.jpeg)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.jpeg\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.jpeg\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.jpeg' Type='string' Value='RustyPics.jpeg'/>
+        </Component>
+        <Component Id='AssocGif' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.gif' Type='string' Value='RustyPics image (.gif)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.gif\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.gif\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.gif' Type='string' Value='RustyPics.gif'/>
+        </Component>
+        <Component Id='AssocWebp' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.webp' Type='string' Value='RustyPics image (.webp)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.webp\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.webp\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.webp' Type='string' Value='RustyPics.webp'/>
+        </Component>
+        <Component Id='AssocBmp' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.bmp' Type='string' Value='RustyPics image (.bmp)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.bmp\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.bmp\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.bmp' Type='string' Value='RustyPics.bmp'/>
+        </Component>
+        <Component Id='AssocIco' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.ico' Type='string' Value='RustyPics image (.ico)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.ico\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.ico\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.ico' Type='string' Value='RustyPics.ico'/>
+        </Component>
+        <Component Id='AssocTif' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.tif' Type='string' Value='RustyPics image (.tif)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.tif\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.tif\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.tif' Type='string' Value='RustyPics.tif'/>
+        </Component>
+        <Component Id='AssocTiff' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.tiff' Type='string' Value='RustyPics image (.tiff)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.tiff\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.tiff\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.tiff' Type='string' Value='RustyPics.tiff'/>
+        </Component>
+        </DirectoryRef>
 
         <UI>
             <UIRef Id='WixUI_InstallDir'/>
