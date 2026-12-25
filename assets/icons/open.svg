@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="folderBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd97a"/>
+      <stop offset="100%" stop-color="#d89a2a"/>
+    </linearGradient>
+    <linearGradient id="folderFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe9a8"/>
+      <stop offset="100%" stop-color="#eab54a"/>
+    </linearGradient>
+    <linearGradient id="glossOpen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.15"/>
+      <stop offset="62%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- back of folder with tab -->
+  <path d="M 6 14 Q 6 11 9 11 L 18 11 L 22 15 L 39 15 Q 42 15 42 18 L 42 36 Q 42 39 39 39 L 9 39 Q 6 39 6 36 Z" fill="url(#folderBack)" stroke="#a8701a" stroke-width="1"/>
+  <!-- inner photo peeking -->
+  <rect x="12" y="17" width="24" height="16" rx="1.5" fill="#dff0fa" stroke="#8ab8d0" stroke-width="0.8"/>
+  <circle cx="18" cy="22" r="2.4" fill="#ffd24a"/>
+  <path d="M 13 31 L 20 25 L 26 30 L 31 26 L 35 31 Z" fill="#5a9e6a"/>
+  <!-- front flap -->
+  <path d="M 6 22 L 42 22 L 42 36 Q 42 39 39 39 L 9 39 Q 6 39 6 36 Z" fill="url(#folderFront)" stroke="#b8801f" stroke-width="1"/>
+  <path d="M 6 22 L 42 22 L 42 27 L 6 27 Z" fill="url(#glossOpen)"/>
+</svg>

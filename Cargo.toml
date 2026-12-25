@@ -1,0 +1,32 @@
+[package]
+name = "rustypics"
+version = "0.1.0"
+edition = "2021"
+description = "Visor de imágenes nativo y ultraligero para Windows (Rust + egui)"
+authors = ["RustyPics contributors"]
+license = "MIT"
+
+[package.metadata.wix]
+license = false
+eula = false
+
+[dependencies]
+eframe = { version = "0.31", features = ["glow", "default_fonts"] }
+egui = "0.31"
+egui_extras = { version = "0.31", features = ["all_loaders"] }
+image = { version = "0.25", features = ["png", "jpeg", "gif", "webp", "bmp", "ico", "tiff"] }
+webp-animation = "0.3"
+rfd = "0.15"
+trash = "5"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

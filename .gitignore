@@ -1,0 +1,13 @@
+# Build artifacts
+/target
+
+# Installer staging
+/target/wix
+
+# Local tooling
+/tools/__pycache__
+
+# Editor
+*.swp
+.idea/
+.vscode/

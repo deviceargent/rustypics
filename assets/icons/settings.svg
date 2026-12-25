@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <radialGradient id="gearOrb" cx="38%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#e07a3f"/>
+      <stop offset="40%" stop-color="#b7410e"/>
+      <stop offset="80%" stop-color="#7a2a08"/>
+      <stop offset="100%" stop-color="#4a1805"/>
+    </radialGradient>
+    <linearGradient id="gearShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="gearGloss" cx="50%" cy="26%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="70%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- sombra -->
+  <ellipse cx="24" cy="42" rx="15" ry="3.5" fill="#000000" opacity="0.35"/>
+  <!-- dientes del engranaje -->
+  <g fill="url(#gearOrb)" stroke="#3a1204" stroke-width="1">
+    <rect x="20.5" y="3" width="7" height="10" rx="2"/>
+    <rect x="20.5" y="35" width="7" height="10" rx="2"/>
+    <rect x="3" y="20.5" width="10" height="7" rx="2"/>
+    <rect x="35" y="20.5" width="10" height="7" rx="2"/>
+    <g transform="rotate(45 24 24)">
+      <rect x="20.5" y="3" width="7" height="10" rx="2"/>
+      <rect x="20.5" y="35" width="7" height="10" rx="2"/>
+      <rect x="3" y="20.5" width="10" height="7" rx="2"/>
+      <rect x="35" y="20.5" width="10" height="7" rx="2"/>
+    </g>
+  </g>
+  <!-- cuerpo del engranaje -->
+  <circle cx="24" cy="24" r="15.5" fill="url(#gearOrb)" stroke="#3a1204" stroke-width="1.2"/>
+  <!-- eje -->
+  <circle cx="24" cy="24" r="6" fill="#2a0d03" stroke="#e07a3f" stroke-width="1.4"/>
+  <!-- brillo especular curvo (WLM) -->
+  <ellipse cx="24" cy="13" rx="11.5" ry="7" fill="url(#gearGloss)"/>
+  <path d="M13 13 Q24 4.5 35 13 Q29.5 8.5 24 8.5 Q18.5 8.5 13 13 Z" fill="url(#gearShine)"/>
+  <!-- reflejo inferior -->
+  <path d="M14.5 33 Q24 39.5 33.5 33 Q28.5 37.5 24 37.5 Q19.5 37.5 14.5 33 Z" fill="#ffffff" opacity="0.10"/>
+</svg>

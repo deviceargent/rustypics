@@ -1,0 +1,113 @@
+<?xml version='1.0' encoding='windows-1252'?>
+<!-- RustyPics installer definition (WiX v3, usado por cargo-wix) -->
+<?if $(sys.BUILDARCH) = x64 or $(sys.BUILDARCH) = arm64 ?>
+    <?define PlatformProgramFilesFolder = "ProgramFiles64Folder" ?>
+<?else ?>
+    <?define PlatformProgramFilesFolder = "ProgramFilesFolder" ?>
+<?endif ?>
+
+<Wix xmlns='http://schemas.microsoft.com/wix/2006/wi'>
+
+    <Product
+        Id='*'
+        Name='RustyPics'
+        UpgradeCode='5F71BCF2-0603-400F-AE18-D4599B6434B2'
+        Manufacturer='RustyPics'
+        Language='1033'
+        Codepage='1252'
+        Version='$(var.Version)'>
+
+        <Package Id='*'
+            Keywords='Installer'
+            Description='RustyPics - visor de imagenes nativo y ultraligero'
+            Manufacturer='RustyPics'
+            InstallerVersion='450'
+            Languages='1033'
+            Compressed='yes'
+            InstallScope='perUser'
+            SummaryCodepage='1252'/>
+
+        <MajorUpgrade
+            Schedule='afterInstallInitialize'
+            DowngradeErrorMessage='A newer version of RustyPics is already installed. Setup will now exit.'/>
+
+        <Media Id='1' Cabinet='media1.cab' EmbedCab='yes' DiskPrompt='CD-ROM #1'/>
+        <Property Id='DiskPrompt' Value='RustyPics Installation'/>
+
+        <Icon Id='ProductICO' SourceFile='assets\icon.ico'/>
+        <Property Id='ARPPRODUCTICON' Value='ProductICO'/>
+        <Property Id='ARPHELPLINK' Value='https://github.com'/>
+
+        <Directory Id='TARGETDIR' Name='SourceDir'>
+            <Directory Id="$(var.PlatformProgramFilesFolder)">
+                <Directory Id='APPLICATIONFOLDER' Name='RustyPics'>
+                    <Component Id='MainExecutable' Guid='*'>
+                        <File
+                            Id='exe0'
+                            Name='rustypics.exe'
+                            DiskId='1'
+                            Source='$(var.CargoTargetBinDir)\rustypics.exe'
+                            KeyPath='yes'/>
+                        <Environment
+                            Id='PATH'
+                            Name='PATH'
+                            Value='[APPLICATIONFOLDER]'
+                            Permanent='no'
+                            Part='last'
+                            Action='set'
+                            System='no'/>
+                    </Component>
+                </Directory>
+            </Directory>
+
+            <Directory Id='ProgramMenuFolder'>
+                <Directory Id='ApplicationProgramsFolder' Name='RustyPics'/>
+            </Directory>
+        </Directory>
+
+        <DirectoryRef Id='ApplicationProgramsFolder'>
+            <Component Id='ApplicationShortcut' Guid='*'>
+                <Shortcut Id='ApplicationStartMenuShortcut'
+                    Name='RustyPics'
+                    Description='Visor de imagenes ultraligero'
+                    Target='[APPLICATIONFOLDER]rustypics.exe'
+                    Icon='ProductICO'
+                    WorkingDirectory='APPLICATIONFOLDER'/>
+                <RemoveFolder Id='CleanUpApplicationProgramsFolder' On='uninstall'/>
+                <RegistryValue Root='HKCU' Key='Software\RustyPics' Name='installed' Type='integer' Value='1' KeyPath='yes'/>
+            </Component>
+        </DirectoryRef>
+
+        <Feature
+            Id='MainFeature'
+            Title='RustyPics'
+            Description='Visor de imagenes nativo y ultraligero para Windows.'
+            Level='1'
+            ConfigurableDirectory='APPLICATIONFOLDER'
+            AllowAdvertise='no'
+            Display='expand'
+            Absent='disallow'>
+
+            <ComponentRef Id='MainExecutable'/>
+
+            <Feature
+                Id='Shortcuts'
+                Title='Menu Inicio'
+                Description='Acceso directo en el menu de Inicio.'
+                Level='1'
+                Absent='allow'>
+                <ComponentRef Id='ApplicationShortcut'/>
+            </Feature>
+        </Feature>
+
+        <SetProperty Id='ARPINSTALLLOCATION' Value='[APPLICATIONFOLDER]' After='CostFinalize'/>
+
+        <UI>
+            <UIRef Id='WixUI_InstallDir'/>
+            <Publish Dialog='WelcomeDlg' Control='Next' Event='NewDialog' Value='InstallDirDlg' Order='99'>1</Publish>
+            <Publish Dialog='InstallDirDlg' Control='Back' Event='NewDialog' Value='WelcomeDlg' Order='99'>1</Publish>
+        </UI>
+
+    </Product>
+
+</Wix>

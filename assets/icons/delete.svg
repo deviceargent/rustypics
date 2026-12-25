@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <radialGradient id="orbDel" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#ffc8c8"/>
+      <stop offset="38%" stop-color="#f05555"/>
+      <stop offset="75%" stop-color="#b81f1f"/>
+      <stop offset="100%" stop-color="#6e0d0d"/>
+    </radialGradient>
+    <linearGradient id="glossDel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="52%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="54%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="21" fill="#3d0808" opacity="0.92"/>
+  <circle cx="24" cy="24" r="20" fill="none" stroke="#ff9a9a" stroke-width="1" opacity="0.65"/>
+  <circle cx="24" cy="24" r="17.5" fill="url(#orbDel)"/>
+  <path d="M 8.5 30 A 17.5 17.5 0 0 0 39.5 30 A 21 15 0 0 1 8.5 30 Z" fill="#520a0a" opacity="0.5"/>
+  <path d="M 11 17 Q 24 4 37 17 Q 30 12 24 12 Q 18 12 11 17 Z" fill="url(#glossDel)"/>
+  <ellipse cx="24" cy="13.5" rx="12" ry="5.5" fill="#ffffff" opacity="0.4"/>
+  <!-- 3D red cross -->
+  <g>
+    <rect x="15.5" y="20.5" width="17" height="7" rx="3.5" fill="#4a0505"/>
+    <rect x="20.5" y="15.5" width="7" height="17" rx="3.5" fill="#4a0505"/>
+    <rect x="16.5" y="21.3" width="15" height="5.4" rx="2.7" fill="#e83a3a"/>
+    <rect x="21.3" y="16.5" width="5.4" height="15" rx="2.7" fill="#e83a3a"/>
+    <rect x="17" y="21.8" width="14" height="2.2" rx="1.1" fill="#ff8a8a" opacity="0.85"/>
+    <rect x="21.8" y="17" width="2.2" height="14" rx="1.1" fill="#ff8a8a" opacity="0.85"/>
+  </g>
+  <ellipse cx="24" cy="38.5" rx="10" ry="2.2" fill="#ff9a9a" opacity="0.25"/>
+</svg>

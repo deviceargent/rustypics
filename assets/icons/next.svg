@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <radialGradient id="orbNext" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#9fd8ff"/>
+      <stop offset="45%" stop-color="#3f9be0"/>
+      <stop offset="80%" stop-color="#1f5fa8"/>
+      <stop offset="100%" stop-color="#123f73"/>
+    </radialGradient>
+    <linearGradient id="glossNext" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.25"/>
+      <stop offset="56%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="21" fill="#0b2440" opacity="0.9"/>
+  <circle cx="24" cy="24" r="20" fill="none" stroke="#7fc4f0" stroke-width="1" opacity="0.7"/>
+  <circle cx="24" cy="24" r="17.5" fill="url(#orbNext)"/>
+  <path d="M 8.5 30 A 17.5 17.5 0 0 0 39.5 30 A 21 15 0 0 1 8.5 30 Z" fill="#0d2c50" opacity="0.45"/>
+  <path d="M 11 17 Q 24 4 37 17 Q 30 12 24 12 Q 18 12 11 17 Z" fill="url(#glossNext)"/>
+  <ellipse cx="24" cy="13.5" rx="12" ry="5.5" fill="#ffffff" opacity="0.35"/>
+  <!-- mirrored double chevron pointing right -->
+  <path d="M 17.5 14 L 29 24 L 17.5 34" fill="none" stroke="#e8f6ff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 17.5 14 L 29 24 L 17.5 34" fill="none" stroke="#3f9be0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 18.5 17.5 L 25.5 24 L 18.5 30.5" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  <ellipse cx="24" cy="38.5" rx="10" ry="2.2" fill="#8fd0ff" opacity="0.25"/>
+</svg>

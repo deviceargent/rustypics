@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <defs>
+    <radialGradient id="orbPause" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#ffd9a8"/>
+      <stop offset="35%" stop-color="#f0a03a"/>
+      <stop offset="72%" stop-color="#c06a12"/>
+      <stop offset="100%" stop-color="#7a4208"/>
+    </radialGradient>
+    <linearGradient id="glossPause" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="52%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="28" cy="28" r="26" fill="#3d2404" opacity="0.95"/>
+  <circle cx="28" cy="28" r="24.5" fill="none" stroke="#ffd08a" stroke-width="1" opacity="0.7"/>
+  <circle cx="28" cy="28" r="22" fill="url(#orbPause)"/>
+  <path d="M 9 36 A 22 22 0 0 0 47 36 A 26 19 0 0 1 9 36 Z" fill="#4d2a05" opacity="0.5"/>
+  <path d="M 12 20 Q 28 4 44 20 Q 36 13 28 13 Q 20 13 12 20 Z" fill="url(#glossPause)"/>
+  <ellipse cx="28" cy="16" rx="15" ry="6.5" fill="#ffffff" opacity="0.4"/>
+  <!-- pause bars, glossy amber -->
+  <rect x="19" y="18" width="6.5" height="20" rx="2.5" fill="#4d2a05"/>
+  <rect x="30.5" y="18" width="6.5" height="20" rx="2.5" fill="#4d2a05"/>
+  <rect x="20" y="19" width="4.5" height="18" rx="2" fill="#f5b45a"/>
+  <rect x="31.5" y="19" width="4.5" height="18" rx="2" fill="#f5b45a"/>
+  <rect x="20.5" y="19.5" width="2" height="17" rx="1" fill="#ffe0b0" opacity="0.8"/>
+  <rect x="32" y="19.5" width="2" height="17" rx="1" fill="#ffe0b0" opacity="0.8"/>
+  <ellipse cx="28" cy="45" rx="13" ry="2.6" fill="#ffcf8a" opacity="0.25"/>
+</svg>
