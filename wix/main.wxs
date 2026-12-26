@@ -103,6 +103,8 @@
             <ComponentRef Id='AssocIco'/>
             <ComponentRef Id='AssocTif'/>
             <ComponentRef Id='AssocTiff'/>
+            <ComponentRef Id='AssocHeic'/>
+            <ComponentRef Id='AssocHeif'/>
 
             <Feature
                 Id='Shortcuts'
@@ -173,6 +175,18 @@
             <RegistryValue Root='HKCR' Key='RustyPics.tiff\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
             <RegistryValue Root='HKCR' Key='RustyPics.tiff\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
             <RegistryValue Root='HKCR' Key='.tiff' Type='string' Value='RustyPics.tiff'/>
+        </Component>
+        <Component Id='AssocHeic' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.heic' Type='string' Value='RustyPics image (.heic)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.heic\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.heic\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.heic' Type='string' Value='RustyPics.heic'/>
+        </Component>
+        <Component Id='AssocHeif' Guid='*'>
+            <RegistryValue Root='HKCR' Key='RustyPics.heif' Type='string' Value='RustyPics image (.heif)' KeyPath='yes'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.heif\DefaultIcon' Type='string' Value='[APPLICATIONFOLDER]rustypics.exe,0'/>
+            <RegistryValue Root='HKCR' Key='RustyPics.heif\shell\open\command' Type='string' Value='"[APPLICATIONFOLDER]rustypics.exe" "%1"'/>
+            <RegistryValue Root='HKCR' Key='.heif' Type='string' Value='RustyPics.heif'/>
         </Component>
         </DirectoryRef>
 

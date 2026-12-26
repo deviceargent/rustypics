@@ -12,6 +12,8 @@
 - **Native and fast.** Rendered with [egui](https://github.com/emilk/egui) on GPU (OpenGL via glow).
 - **Animated images just work.** GIF and animated WebP play with per-frame delay, decoded in a background thread.
 - **Honest decoding.** File format is sniffed from the magic bytes, not the extension. That PNG-with-a-.jpg-extension wallpaper from Microsoft? It opens.
+- **HEIC / HEIF from iPhones.** Decoded through Windows WIC, using the HEIF Image Extension that ships with Windows, so your phone photos open without an extra codec.
+- **EXIF orientation honored.** Phone shots that are stored sideways display upright, in JPEG and PNG.
 - **Set as wallpaper** with one click (proper Unicode paths, including accents).
 - **File associations** from the built-in options panel (gear icon), no regedit required.
 - **Auto language detection:** Spanish for Spanish hosts, English for everyone else.
@@ -29,7 +31,9 @@
 
 ## Supported formats
 
-PNG, JPEG, GIF (animated), WebP (static and animated), BMP, ICO, TIFF.
+PNG, JPEG, GIF (animated), WebP (static and animated), BMP, ICO, TIFF, HEIC/HEIF (via Windows WIC).
+
+The folder scan runs on a background thread: the first image opens immediately, even in a folder with tens of thousands of files, and the navigation list fills in when the scan finishes.
 
 ## Install
 
@@ -77,7 +81,7 @@ rustypics.exe "C:\Path\To\folder-or-image.png"
 - [webp-animation](https://crates.io/crates/webp-animation) — animated WebP
 - [rfd](https://crates.io/crates/rfd) — native file dialogs
 - [trash](https://crates.io/crates/trash) — Recycle Bin
-- Win32 FFI for wallpaper (`SystemParametersInfoW`) and file associations (HKCR), no extra dependencies
+- Win32 FFI for wallpaper (`SystemParametersInfoW`), file associations (HKCR) and HEIC decoding (WIC), no extra dependencies
 
 ## License
 

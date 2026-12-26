@@ -236,7 +236,7 @@ const CANVAS: Color32 = Color32::from_rgb(0x14, 0x14, 0x14);
 const BAR_HEIGHT: f32 = 74.0;
 
 const SUPPORTED_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "tif", "tiff",
+    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "tif", "tiff", "heic", "heif",
 ];
 
 fn is_supported(path: &Path) -> bool {
@@ -284,6 +284,7 @@ enum Sniffed {
     Webp,
     Png,
     Jpeg,
+    Heic,
     Unknown,
 }
 
@@ -308,6 +309,10 @@ fn sniff_format(path: &Path) -> Sniffed {
     if head.starts_with(&[0xFF, 0xD8, 0xFF]) {
         return Sniffed::Jpeg;
     }
+    // ISO-BMFF (HEIC/HEIF/AVIF): "ftyp" en el offset 4.
+    if head.len() >= 8 && &head[4..8] == b"ftyp" {
+        return Sniffed::Heic;
+    }
     Sniffed::Unknown
 }
 
@@ -317,6 +322,7 @@ fn decode_file(path: &Path) -> Option<LoadedImage> {
         Sniffed::Gif => return decode_gif(path),
         Sniffed::Webp => return decode_webp(path),
         Sniffed::Png | Sniffed::Jpeg => return decode_static(path),
+        Sniffed::Heic => return decode_heic(path),
         Sniffed::Unknown => {
             let ext = path
                 .extension()
@@ -326,6 +332,7 @@ fn decode_file(path: &Path) -> Option<LoadedImage> {
             match ext.as_str() {
                 "gif" => decode_gif(path),
                 "webp" => decode_webp(path),
+                "heic" | "heif" => decode_heic(path),
                 _ => decode_static(path),
             }
         }
@@ -414,13 +421,145 @@ fn decode_static(path: &Path) -> Option<LoadedImage> {
     // ruta; acá lo único que importa son los bytes.
     let bytes = std::fs::read(path).ok()?;
     let img = image::load_from_memory(&bytes).ok()?;
-    let rgba = img.to_rgba8();
+    // EXIF Orientation: las fotos de celular se guardan "de costado" y el
+    // codec no las gira. Se lee el tag 0x0112 del bloque TIFF (JPEG APP1 o
+    // PNG eXIf) y se aplica la rotación/volteo correspondiente.
+    let mut rgba = apply_exif_orientation(img.to_rgba8(), &bytes);
     let (w, h) = rgba.dimensions();
-    let raw = rgba.into_raw();
+    let raw = std::mem::take(&mut rgba).into_raw();
     Some(LoadedImage {
         frames: vec![ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &raw)],
         delays_ms: vec![0],
     })
+}
+
+/// Lee el tag EXIF Orientation (0x0112) de un JPEG (segmento APP1) o de un
+/// PNG (chunk eXIf). Devuelve None si no hay EXIF o si el bloque no es un
+/// TIFF válido. Parser mínimo, sin deps.
+fn exif_orientation(bytes: &[u8]) -> Option<u16> {
+    let tiff = if bytes.starts_with(&[0xFF, 0xD8]) {
+        jpeg_exif_tiff(bytes)?
+    } else if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        png_exif_tiff(bytes)?
+    } else {
+        return None;
+    };
+    tiff_orientation(tiff)
+}
+
+/// Busca el segmento APP1 con "Exif\0\0" en un JPEG y devuelve el TIFF.
+fn jpeg_exif_tiff(bytes: &[u8]) -> Option<&[u8]> {
+    let mut i = 2usize; // después de SOI (FF D8)
+    while i + 4 <= bytes.len() {
+        if bytes[i] != 0xFF {
+            return None;
+        }
+        let marker = bytes[i + 1];
+        if marker == 0xD8 || marker == 0xDA || marker == 0x01 || (0xD0..=0xD9).contains(&marker) {
+            return None; // SOS o marcador sin longitud: no hay más metadata
+        }
+        let len = u16::from_be_bytes([bytes[i + 2], bytes[i + 3]]) as usize;
+        if len < 2 || i + 2 + len > bytes.len() {
+            return None;
+        }
+        let seg = &bytes[i + 4..i + 2 + len];
+        if marker == 0xE1 && seg.starts_with(b"Exif\0\0") {
+            return Some(&seg[6..]);
+        }
+        i += 2 + len;
+    }
+    None
+}
+
+/// Busca el chunk eXIf en un PNG y devuelve el TIFF crudo.
+fn png_exif_tiff(bytes: &[u8]) -> Option<&[u8]> {
+    let mut i = 8usize; // después de la firma PNG
+    while i + 8 <= bytes.len() {
+        let len = u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]) as usize;
+        let typ = &bytes[i + 4..i + 8];
+        if typ == b"eXIf" {
+            return bytes.get(i + 8..i + 8 + len);
+        }
+        i += 8 + len + 4; // longitud + tipo + datos + CRC
+    }
+    None
+}
+
+/// Lee la orientación del bloque TIFF (IFD0), tag 0x0112 tipo SHORT.
+fn tiff_orientation(tiff: &[u8]) -> Option<u16> {
+    let le = match tiff.get(..2) {
+        Some(b"II") => true,
+        Some(b"MM") => false,
+        _ => return None,
+    };
+    let u16_at = |off: usize| -> Option<u16> {
+        let b = tiff.get(off..off + 2)?;
+        Some(if le {
+            u16::from_le_bytes([b[0], b[1]])
+        } else {
+            u16::from_be_bytes([b[0], b[1]])
+        })
+    };
+    let u32_at = |off: usize| -> Option<u32> {
+        let b = tiff.get(off..off + 4)?;
+        Some(if le {
+            u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+        } else {
+            u32::from_be_bytes([b[0], b[1], b[2], b[3]])
+        })
+    };
+    if u16_at(2)? != 42 {
+        return None;
+    }
+    let ifd_off = u32_at(4)? as usize;
+    let count = u16_at(ifd_off)? as usize;
+    for n in 0..count {
+        let e = ifd_off + 2 + n * 12;
+        if u16_at(e)? == 0x0112 {
+            // SHORT de 1 valor: el valor vive en los primeros 2 bytes del
+            // campo de valor (en little-endian y big-endian el campo de 4
+            // bytes está alineado a la izquierda en BE).
+            return u16_at(e + 8);
+        }
+    }
+    None
+}
+
+fn apply_exif_orientation(mut rgba: image::RgbaImage, bytes: &[u8]) -> image::RgbaImage {
+    use image::imageops;
+    match exif_orientation(bytes) {
+        Some(2) => imageops::flip_horizontal(&rgba),
+        Some(3) => imageops::rotate180(&rgba),
+        Some(4) => imageops::flip_vertical(&rgba),
+        Some(5) => imageops::flip_horizontal(&imageops::rotate90(&rgba)),
+        Some(6) => imageops::rotate90(&rgba),
+        Some(7) => imageops::flip_horizontal(&imageops::rotate270(&rgba)),
+        Some(8) => imageops::rotate270(&rgba),
+        _ => rgba,
+    }
+}
+
+/// HEIC/HEIF vía WIC de Windows: `image` no tiene codec HEIF. Solo se
+/// intenta para firmas ISO-BMFF (ftyp) o extensiones .heic/.heif. Si la
+/// HEIF Image Extension de Microsoft no está instalada, WIC falla y se
+/// devuelve None (error de decodificación normal).
+fn decode_heic(path: &Path) -> Option<LoadedImage> {
+    #[cfg(windows)]
+    {
+        let (w, h, rgba) = wic::decode_heic_wic(path)?;
+        Some(LoadedImage {
+            frames: vec![ColorImage::from_rgba_unmultiplied(
+                [w as usize, h as usize],
+                &rgba,
+            )],
+            delays_ms: vec![0],
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        None
+    }
 }
 
 /// Lista las imágenes compatibles de la carpeta, ordenadas por nombre.
@@ -444,6 +583,9 @@ fn list_folder_images(dir: &Path) -> Vec<PathBuf> {
 
 enum LoadMsg {
     Done(PathBuf, Option<LoadedImage>),
+    /// Lista de la carpeta, computada en un hilo (puede tardar en
+    /// directorios con decenas de miles de archivos).
+    FolderListed(PathBuf, Vec<PathBuf>),
 }
 
 // ---------------------------------------------------------------------------
@@ -539,21 +681,37 @@ impl Viewer {
             ));
             return;
         }
-        // Detección de la carpeta: todas las imágenes compatibles a la vez.
-        if let Some(dir) = path.parent() {
-            let list = list_folder_images(dir);
-            if let Some(pos) = list.iter().position(|p| p == &path) {
-                self.files = list;
-                self.index = pos;
-            } else {
-                self.files = vec![path.clone()];
-                self.index = 0;
-            }
-        } else {
-            self.files = vec![path.clone()];
-            self.index = 0;
+        // La primera imagen se decodifica YA (no se espera al listado).
+        // El escaneo de la carpeta corre en un hilo y su resultado llega por
+        // el canal: en directorios con 30.000+ archivos la UI no se cuelga y
+        // el contador se completa cuando la lista está.
+        self.files = vec![path.clone()];
+        self.index = 0;
+        if let Some(dir) = path.parent().map(|d| d.to_path_buf()) {
+            let tx = self.tx.clone();
+            let target = path.clone();
+            std::thread::spawn(move || {
+                let list = list_folder_images(&dir);
+                let _ = tx.send(LoadMsg::FolderListed(target, list));
+            });
         }
         self.load_current();
+    }
+
+    /// Aplica la lista de carpeta cuando llega del hilo de fondo. Solo si
+    /// el estado sigue siendo "una sola imagen" (la que se abrió): si el
+    /// usuario abrió otra carpeta, la respuesta vieja se descarta.
+    fn apply_folder_list(&mut self, target: PathBuf, list: Vec<PathBuf>) {
+        if self.files.len() != 1 || self.files.first() != Some(&target) {
+            return;
+        }
+        if let Some(pos) = list.iter().position(|p| p == &target) {
+            self.files = list;
+            self.index = pos;
+        } else {
+            self.files = vec![target];
+            self.index = 0;
+        }
     }
 
     /// Lanza la decodificación en un hilo; libera la textura vieja YA.
@@ -584,6 +742,11 @@ impl Viewer {
     }
 
     fn apply_loaded(&mut self, path: PathBuf, img: Option<LoadedImage>) {
+        // Si la foto que volvió ya no es la pedida (navegación rápida), se
+        // descarta para no pisar la imagen nueva.
+        if self.files.get(self.index) != Some(&path) {
+            return;
+        }
         self.loading = false;
         match img {
             Some(img) => {
@@ -675,7 +838,7 @@ impl Viewer {
         let tr = self.tr();
         if let Some(path) = rfd::FileDialog::new()
             .set_title(tr.dlg_open_title)
-            .add_filter(tr.dlg_filter, &["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "tif", "tiff"])
+            .add_filter(tr.dlg_filter, &["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "tif", "tiff", "heic", "heif"])
             .pick_file()
         {
             self.open_path(&path);
@@ -730,6 +893,246 @@ impl Viewer {
         } else {
             self.tr().opt_assoc_fail.to_owned()
         });
+    }
+}
+
+// ---------------------------------------------------------------------------
+// HEIC vía WIC de Windows (FFI manual con extern "system", sin deps).
+// Decodifica el primer frame a RGBA8 cuando está instalada la HEIF Image
+// Extension de Microsoft. Layout de vtable verificado contra
+// windows-0.62.2 (Graphics/Imaging/mod.rs):
+//   IUnknown:            0 QueryInterface, 1 AddRef, 2 Release
+//   IWICImagingFactory:  3 CreateDecoderFromFilename, 10 CreateFormatConverter
+//   IWICBitmapDecoder:   12 GetFrameCount, 13 GetFrame
+//   IWICBitmapSource:    3 GetSize, 4 GetPixelFormat, 5 GetResolution,
+//                        6 CopyPalette, 7 CopyPixels
+//   IWICFormatConverter: 8 Initialize, 9 CanConvert
+// ---------------------------------------------------------------------------
+#[cfg(windows)]
+mod wic {
+    use std::ffi::c_void;
+    use std::path::Path;
+
+    type HRESULT = i32;
+
+    #[repr(C)]
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    struct Guid {
+        data1: u32,
+        data2: u16,
+        data3: u16,
+        data4: [u8; 8],
+    }
+    impl Guid {
+        const fn from_u128(v: u128) -> Self {
+            Guid {
+                data1: (v >> 96) as u32,
+                data2: ((v >> 80) & 0xffff) as u16,
+                data3: ((v >> 64) & 0xffff) as u16,
+                data4: [
+                    ((v >> 56) & 0xff) as u8,
+                    ((v >> 48) & 0xff) as u8,
+                    ((v >> 40) & 0xff) as u8,
+                    ((v >> 32) & 0xff) as u8,
+                    ((v >> 24) & 0xff) as u8,
+                    ((v >> 16) & 0xff) as u8,
+                    ((v >> 8) & 0xff) as u8,
+                    (v & 0xff) as u8,
+                ],
+            }
+        }
+    }
+
+    const CLSID_WICIMAGINGFACTORY: Guid = Guid::from_u128(0xcacaf262_9370_4615_a13b_9f5539da4c0a);
+    const IID_IWICIMAGINGFACTORY: Guid = Guid::from_u128(0xec5ec8a9_c395_4314_9c77_54d7a935ff70);
+    // IID_IWICBITMAPFRAMEDECODE = 0x3b16811b_6a43_4ec9_a813_3d930c13b940
+    // IID_IWICFORMATCONVERTER  = 0x00000301_a8f2_4877_ba0a_fd2b6645fb94
+    // (solo documentación: GetFrame y CreateFormatConverter ya devuelven
+    // la interfaz correcta, sin QueryInterface extra.)
+    const GUID_WICPFORMAT32BPPBGRA: Guid = Guid::from_u128(0x6fddc324_4e03_4bfe_b185_3d77768dc90f);
+    const COINIT_APARTMENTTHREADED: u32 = 0x0;
+    const CLSCTX_INPROC_SERVER: u32 = 0x1;
+    const GENERIC_READ: u32 = 0x8000_0000;
+    const WICDECODEMETADATACACHE_ONDEMAND: i32 = 0;
+    const WICBITMAPDITHER_TYPE_NONE: i32 = 0;
+    const WICBITMAPPALETTE_TYPE_CUSTOM: i32 = 0;
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct WicRect {
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    }
+
+    #[link(name = "ole32")]
+    unsafe extern "system" {
+        fn CoInitializeEx(pvreserved: *mut c_void, dwcoinit: u32) -> HRESULT;
+        fn CoCreateInstance(
+            rclsid: *const Guid,
+            punkouter: *mut c_void,
+            dwclscontext: u32,
+            riid: *const Guid,
+            ppv: *mut *mut c_void,
+        ) -> HRESULT;
+    }
+
+    struct Com {
+        ptr: *mut c_void,
+    }
+    impl Com {
+        fn new(ptr: *mut c_void) -> Self {
+            Com { ptr }
+        }
+        fn is_null(&self) -> bool {
+            self.ptr.is_null()
+        }
+        fn as_ptr(&self) -> *mut c_void {
+            self.ptr
+        }
+    }
+    impl Drop for Com {
+        fn drop(&mut self) {
+            if !self.is_null() {
+                unsafe {
+                    let vtable = *self.ptr.cast::<*const *const ()>();
+                    let release = *vtable.add(2);
+                    let release: unsafe extern "system" fn(*mut c_void) -> HRESULT =
+                        std::mem::transmute(release);
+                    let _ = release(self.ptr);
+                }
+            }
+        }
+    }
+
+    unsafe fn vfn<T>(ptr: *mut c_void, idx: usize) -> T {
+        let vtable = *ptr.cast::<*const *const ()>();
+        let fp = *vtable.add(idx);
+        std::mem::transmute_copy::<usize, T>(&(fp as usize))
+    }
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub fn decode_heic_wic(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
+        unsafe { decode_inner(path) }
+    }
+
+    unsafe fn decode_inner(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
+        // Si el hilo ya tiene un apartamento COM (S_FALSE o
+        // RPC_E_CHANGED_MODE), igual se sigue: el apartamento ya existe.
+        let _ = CoInitializeEx(std::ptr::null_mut(), COINIT_APARTMENTTHREADED);
+
+        let mut factory_ptr: *mut c_void = std::ptr::null_mut();
+        if CoCreateInstance(
+            &CLSID_WICIMAGINGFACTORY,
+            std::ptr::null_mut(),
+            CLSCTX_INPROC_SERVER,
+            &IID_IWICIMAGINGFACTORY,
+            &mut factory_ptr,
+        ) != 0
+            || factory_ptr.is_null()
+        {
+            return None;
+        }
+        let factory = Com::new(factory_ptr);
+
+        let fname = wide(&path.to_string_lossy().into_owned());
+        let mut decoder_ptr: *mut c_void = std::ptr::null_mut();
+        let create_decoder: unsafe extern "system" fn(
+            *mut c_void,
+            *const u16,
+            *const Guid,
+            u32,
+            i32,
+            *mut *mut c_void,
+        ) -> HRESULT = vfn(factory.as_ptr(), 3);
+        if create_decoder(
+            factory.as_ptr(),
+            fname.as_ptr(),
+            std::ptr::null(),
+            GENERIC_READ,
+            WICDECODEMETADATACACHE_ONDEMAND,
+            &mut decoder_ptr,
+        ) != 0
+            || decoder_ptr.is_null()
+        {
+            return None;
+        }
+        let decoder = Com::new(decoder_ptr);
+
+        let mut frame_ptr: *mut c_void = std::ptr::null_mut();
+        let get_frame: unsafe extern "system" fn(*mut c_void, u32, *mut *mut c_void) -> HRESULT =
+            vfn(decoder.as_ptr(), 13);
+        if get_frame(decoder.as_ptr(), 0, &mut frame_ptr) != 0 || frame_ptr.is_null() {
+            return None;
+        }
+        let frame = Com::new(frame_ptr);
+
+        let mut converter_ptr: *mut c_void = std::ptr::null_mut();
+        let create_converter: unsafe extern "system" fn(*mut c_void, *mut *mut c_void) -> HRESULT =
+            vfn(factory.as_ptr(), 10);
+        if create_converter(factory.as_ptr(), &mut converter_ptr) != 0 || converter_ptr.is_null() {
+            return None;
+        }
+        let converter = Com::new(converter_ptr);
+        let init_converter: unsafe extern "system" fn(
+            *mut c_void,
+            *mut c_void,
+            *const Guid,
+            i32,
+            *mut c_void,
+            f64,
+            i32,
+        ) -> HRESULT = vfn(converter.as_ptr(), 8);
+        if init_converter(
+            converter.as_ptr(),
+            frame.as_ptr(),
+            &GUID_WICPFORMAT32BPPBGRA,
+            WICBITMAPDITHER_TYPE_NONE,
+            std::ptr::null_mut(),
+            0.0,
+            WICBITMAPPALETTE_TYPE_CUSTOM,
+        ) != 0 {
+            return None;
+        }
+
+        let mut w: u32 = 0;
+        let mut h: u32 = 0;
+        let get_size: unsafe extern "system" fn(*mut c_void, *mut u32, *mut u32) -> HRESULT =
+            vfn(converter.as_ptr(), 3);
+        if get_size(converter.as_ptr(), &mut w, &mut h) != 0 || w == 0 || h == 0 {
+            return None;
+        }
+        let stride = w * 4;
+        let mut bgra = vec![0u8; (stride * h) as usize];
+        let copy_pixels: unsafe extern "system" fn(
+            *mut c_void,
+            *const WicRect,
+            u32,
+            u32,
+            *mut u8,
+        ) -> HRESULT = vfn(converter.as_ptr(), 7);
+        if copy_pixels(
+            converter.as_ptr(),
+            std::ptr::null(),
+            stride,
+            stride * h,
+            bgra.as_mut_ptr(),
+        ) != 0 {
+            return None;
+        }
+
+        let mut rgba = Vec::with_capacity(bgra.len());
+        for px in bgra.chunks_exact(4) {
+            rgba.push(px[2]);
+            rgba.push(px[1]);
+            rgba.push(px[0]);
+            rgba.push(px[3]);
+        }
+        Some((w, h, rgba))
     }
 }
 
@@ -993,8 +1396,9 @@ impl eframe::App for Viewer {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         // ----- mensajes del hilo de carga -----
         while let Ok(msg) = self.rx.try_recv() {
-            if let LoadMsg::Done(path, img) = msg {
-                self.apply_loaded(path, img);
+            match msg {
+                LoadMsg::Done(path, img) => self.apply_loaded(path, img),
+                LoadMsg::FolderListed(target, list) => self.apply_folder_list(target, list),
             }
         }
 
@@ -1791,6 +2195,108 @@ fn main() -> eframe::Result {
             Ok(Box::new(Viewer::new(cc, initial_for_app.clone())))
         }),
     )
+}
+
+#[cfg(test)]
+mod exif_tests {
+    use super::*;
+
+    /// Construye un bloque TIFF mínimo con un único tag 0x0112 (orientation).
+    fn tiff_with_orientation(le: bool, orientation: u16) -> Vec<u8> {
+        let mut t = Vec::new();
+        let put16 = |t: &mut Vec<u8>, v: u16| {
+            if le {
+                t.extend_from_slice(&v.to_le_bytes());
+            } else {
+                t.extend_from_slice(&v.to_be_bytes());
+            }
+        };
+        let put32 = |t: &mut Vec<u8>, v: u32| {
+            if le {
+                t.extend_from_slice(&v.to_le_bytes());
+            } else {
+                t.extend_from_slice(&v.to_be_bytes());
+            }
+        };
+        if le {
+            t.extend_from_slice(b"II");
+        } else {
+            t.extend_from_slice(b"MM");
+        }
+        put16(&mut t, 42);
+        put32(&mut t, 8); // IFD0 en offset 8
+        put16(&mut t, 1); // 1 entrada
+        put16(&mut t, 0x0112); // tag Orientation
+        put16(&mut t, 3); // SHORT
+        put32(&mut t, 1); // count
+        put16(&mut t, orientation);
+        put16(&mut t, 0); // relleno del campo de 4 bytes
+        put32(&mut t, 0); // siguiente IFD: ninguno
+        t
+    }
+
+    fn jpeg_with_exif(le: bool, orientation: u16) -> Vec<u8> {
+        let mut j = vec![0xFF, 0xD8];
+        let mut seg = Vec::new();
+        seg.extend_from_slice(b"Exif\0\0");
+        seg.extend_from_slice(&tiff_with_orientation(le, orientation));
+        let len = (seg.len() + 2) as u16;
+        j.extend_from_slice(&[0xFF, 0xE1]);
+        j.extend_from_slice(&len.to_be_bytes());
+        j.extend_from_slice(&seg);
+        j.extend_from_slice(&[0xFF, 0xDA, 0x00, 0x08, 1, 1, 1, 0, 63, 0]);
+        j
+    }
+
+    fn png_with_exif(le: bool, orientation: u16) -> Vec<u8> {
+        let mut p = Vec::new();
+        p.extend_from_slice(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        let data = tiff_with_orientation(le, orientation);
+        p.extend_from_slice(&(data.len() as u32).to_be_bytes());
+        p.extend_from_slice(b"eXIf");
+        p.extend_from_slice(&data);
+        p.extend_from_slice(&[0, 0, 0, 0]); // CRC dummy (no se valida)
+        p
+    }
+
+    #[test]
+    fn jpeg_orientation_le() {
+        assert_eq!(exif_orientation(&jpeg_with_exif(true, 6)), Some(6));
+        assert_eq!(exif_orientation(&jpeg_with_exif(true, 1)), Some(1));
+    }
+
+    #[test]
+    fn jpeg_orientation_be() {
+        assert_eq!(exif_orientation(&jpeg_with_exif(false, 8)), Some(8));
+        assert_eq!(exif_orientation(&jpeg_with_exif(false, 3)), Some(3));
+    }
+
+    #[test]
+    fn png_orientation_le_and_be() {
+        assert_eq!(exif_orientation(&png_with_exif(true, 6)), Some(6));
+        assert_eq!(exif_orientation(&png_with_exif(false, 8)), Some(8));
+    }
+
+    #[test]
+    fn no_exif_returns_none() {
+        assert_eq!(exif_orientation(&[0xFF, 0xD8, 0xFF, 0xE0, 0, 16]), None);
+        assert_eq!(exif_orientation(&[0x89, b'P', b'N', b'G']), None);
+        assert_eq!(exif_orientation(&[]), None);
+    }
+
+    #[test]
+    fn orientation_transforms_dimensions() {
+        // Imagen 4×2 con orientación 6 (90° CW): el resultado debe ser 2×4.
+        let raw: Vec<u8> = (0..32u8).flat_map(|i| [i, i, i, 255]).collect();
+        let img = image::RgbaImage::from_raw(4, 2, raw).unwrap();
+        let bytes = jpeg_with_exif(true, 6);
+        let out = apply_exif_orientation(img, &bytes);
+        assert_eq!((out.width(), out.height()), (2, 4));
+        // Orientación 1: sin cambio.
+        let img2 = image::RgbaImage::from_raw(4, 2, vec![0u8; 32]).unwrap();
+        let out2 = apply_exif_orientation(img2, &jpeg_with_exif(true, 1));
+        assert_eq!((out2.width(), out2.height()), (4, 2));
+    }
 }
 
 /// Ícono de la ventana (barra de título + taskbar): cámara en óxido,
