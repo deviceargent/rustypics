@@ -73,9 +73,17 @@ git clone https://github.com/deviceargent/rustypics
 cd rustypics
 cargo build --release
 # binary at target\release\rustypics.exe
+cargo test --release --bin rustypics
 ```
 
-Requires Rust (stable, MSVC toolchain) and, to build the MSI installer, `cargo install cargo-wix` plus the WiX v3 toolset binaries.
+Requires Rust (stable, MSVC toolchain) and, to build the MSI installer, `cargo install cargo-wix` plus the WiX v3 toolset binaries:
+
+```sh
+cargo wix --bin-path <path-to-wix-v3-binaries>
+# installer at target\wix\rustypics-<version>-x86_64.msi
+```
+
+The installer version comes from `Cargo.toml`; `wix/main.wxs` reads it via `$(var.Version)`.
 
 ## Usage
 
