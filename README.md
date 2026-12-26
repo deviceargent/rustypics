@@ -1,6 +1,6 @@
 # RustyPics
 
-**A native, ultra-lightweight image viewer for Windows.** Rust + egui, ~8 MB, no Electron, no WebView. With a Windows Live Messenger (2009) inspired UI.
+**A native, ultra-lightweight image viewer for Windows.** Rust + egui, ~8 MB, no Electron, no WebView. Amber-on-near-black EVA-inspired UI, with vector icons drawn in egui.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d6.svg)]()
@@ -91,7 +91,7 @@ MIT
 
 # RustyPics (Español)
 
-**Un visor de imágenes nativo y ultraligero para Windows.** Rust + egui, ~8 MB, sin Electron ni WebView, con estética inspirada en Windows Live Messenger (2009).
+**Un visor de imágenes nativo y ultraligero para Windows.** Rust + egui, ~8 MB, sin Electron ni WebView, con estética EVA (ámbar sobre casi negro) e íconos vectoriales dibujados en egui.
 
 ## Características
 

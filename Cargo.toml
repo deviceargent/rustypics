@@ -13,7 +13,6 @@ eula = false
 [dependencies]
 eframe = { version = "0.31", features = ["glow", "default_fonts"] }
 egui = "0.31"
-egui_extras = { version = "0.31", features = ["all_loaders"] }
 image = { version = "0.25", features = ["png", "jpeg", "gif", "webp", "bmp", "ico", "tiff"] }
 webp-animation = "0.3"
 rfd = "0.15"

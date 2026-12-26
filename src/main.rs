@@ -4,9 +4,10 @@
 //! Visor de imágenes nativo y ultraligero para Windows.
 //!
 //! Stack: eframe/egui 0.31 + image 0.25 + webp-animation + rfd + trash.
-//! Estética: barra de controles inspirada en el Visualizador de fotos de
-//! Windows 7, íconos estilo Windows Live Messenger 2009 incrustados con
-//! include_bytes!.
+//! Estética: tema EVA (ámbar/vermeil/mint sobre casi negro, íconos
+//! vectoriales dibujados con el Painter de egui en src/eva.rs).
+
+mod eva;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -30,25 +31,10 @@ const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
 }
 
 // ---------------------------------------------------------------------------
-// Íconos incrustados (SVG estilo WLM 2009) — se sirven desde memoria con
-// ctx.include_bytes, sin tocar disco.
+// Ícono de la ventana (barra de título / taskbar): cámara de contorno +
+// obturador [ O ] en óxido, PNG 256 incrustado.
 // ---------------------------------------------------------------------------
-const ICON_PREV: &[u8] = include_bytes!("../assets/icons/prev.svg");
-const ICON_NEXT: &[u8] = include_bytes!("../assets/icons/next.svg");
-const ICON_PLAY: &[u8] = include_bytes!("../assets/icons/play.svg");
-const ICON_PAUSE: &[u8] = include_bytes!("../assets/icons/pause.svg");
-const ICON_ZOOM_IN: &[u8] = include_bytes!("../assets/icons/zoom_in.svg");
-const ICON_ZOOM_OUT: &[u8] = include_bytes!("../assets/icons/zoom_out.svg");
-const ICON_FIT: &[u8] = include_bytes!("../assets/icons/fit.svg");
-const ICON_ROTATE_CCW: &[u8] = include_bytes!("../assets/icons/rotate_ccw.svg");
-const ICON_ROTATE_CW: &[u8] = include_bytes!("../assets/icons/rotate_cw.svg");
-const ICON_DELETE: &[u8] = include_bytes!("../assets/icons/delete.svg");
-const ICON_OPEN: &[u8] = include_bytes!("../assets/icons/open.svg");
-const ICON_WALLPAPER: &[u8] = include_bytes!("../assets/icons/wallpaper.svg");
-/// Cámara de contorno + obturador [ O ] en óxido (escritorio / barra de título).
 const APP_ICON_RUST_PNG: &[u8] = include_bytes!("../assets/icons/app_rust_256.png");
-/// Versión plana en ladrillo de arcilla vibrante (engranaje de opciones).
-const ICON_SETTINGS: &[u8] = include_bytes!("../assets/icons/settings.svg");
 
 // ---------------------------------------------------------------------------
 // Idioma: español para hosts en español, inglés para el resto.
@@ -228,10 +214,6 @@ const EN: Tr = Tr {
 // ---------------------------------------------------------------------------
 // Paleta Dark Aero
 // ---------------------------------------------------------------------------
-const ACRYLIC: Color32 = rgba(15, 15, 18, 215);
-const ACRYLIC_EDGE: Color32 = rgba(255, 255, 255, 38);
-/// Lienzo central sólido #141414
-const CANVAS: Color32 = Color32::from_rgb(0x14, 0x14, 0x14);
 /// Alto de la barra inferior de controles
 const BAR_HEIGHT: f32 = 74.0;
 
@@ -633,9 +615,7 @@ struct Viewer {
 }
 
 impl Viewer {
-    fn new(cc: &eframe::CreationContext<'_>, initial: Option<PathBuf>) -> Self {
-        install_icons(&cc.egui_ctx);
-
+    fn new(_cc: &eframe::CreationContext<'_>, initial: Option<PathBuf>) -> Self {
         let (tx, rx) = mpsc::channel();
         let mut viewer = Self {
             files: Vec::new(),
@@ -1136,42 +1116,18 @@ mod wic {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Íconos: se incrustan en memoria (include_bytes!) y se registran como
-// recursos del contexto; los botones los piden por URI "visor://…".
-// ---------------------------------------------------------------------------
-fn install_icons(ctx: &Context) {
-    ctx.include_bytes("visor://prev.svg", ICON_PREV);
-    ctx.include_bytes("visor://next.svg", ICON_NEXT);
-    ctx.include_bytes("visor://play.svg", ICON_PLAY);
-    ctx.include_bytes("visor://pause.svg", ICON_PAUSE);
-    ctx.include_bytes("visor://zoom_in.svg", ICON_ZOOM_IN);
-    ctx.include_bytes("visor://zoom_out.svg", ICON_ZOOM_OUT);
-    ctx.include_bytes("visor://fit.svg", ICON_FIT);
-    ctx.include_bytes("visor://rotate_ccw.svg", ICON_ROTATE_CCW);
-    ctx.include_bytes("visor://rotate_cw.svg", ICON_ROTATE_CW);
-    ctx.include_bytes("visor://delete.svg", ICON_DELETE);
-    ctx.include_bytes("visor://open.svg", ICON_OPEN);
-    ctx.include_bytes("visor://wallpaper.svg", ICON_WALLPAPER);
-    ctx.include_bytes("visor://settings.svg", ICON_SETTINGS);
-    egui_extras::install_image_loaders(ctx);
-}
-
-/// Botón circular con ícono WLM. `uri` es un "visor://…" registrado.
-fn icon_button(
+/// Botón de ícono EVA: se aloca un rect y se pinta el vector (halación + filo).
+fn eva_icon_button(
     ui: &mut egui::Ui,
-    uri: &'static str,
+    icon: eva::Icon,
     size: f32,
     tooltip: &str,
     enabled: bool,
 ) -> egui::Response {
-    let image = egui::Image::new(uri)
-        .fit_to_exact_size(Vec2::splat(size))
-        .tint(if enabled { Color32::WHITE } else { Color32::from_gray(96) });
-    let button = egui::Button::image(image)
-        .frame(false)
-        .min_size(Vec2::splat(size + 6.0));
-    let response = ui.add_sized(Vec2::splat(size + 10.0), button);
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(size + 8.0), Sense::click());
+    let icon_rect = Rect::from_center_size(rect.center(), Vec2::splat(size));
+    let painter = ui.painter().with_clip_rect(rect);
+    eva::draw_icon(&painter, icon, icon_rect, enabled, response.hovered() && enabled);
     if enabled {
         response.on_hover_text(tooltip)
     } else {
@@ -1394,6 +1350,7 @@ impl eframe::App for Viewer {
     }
 
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        eva::apply_visuals(ctx);
         // ----- mensajes del hilo de carga -----
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
@@ -1500,7 +1457,7 @@ impl eframe::App for Viewer {
             .exact_height(BAR_HEIGHT)
             .frame(
                 Frame::new()
-                    .fill(ACRYLIC)
+                    .fill(eva::SURFACE)
                     .inner_margin(egui::Margin::same(0_i8)),
             )
             .show(ctx, |ui| {
@@ -1520,52 +1477,34 @@ impl eframe::App for Viewer {
                     let has_img = self.image.is_some();
                     let multi = self.files.len() > 1;
 
-                    if icon_button(ui, "visor://open.svg", 36.0, tr.tip_open, true)
+                    macro_rules! btn {
+                        ($icon:expr, $size:expr, $tip:expr, $enabled:expr) => {
+                            eva_icon_button(ui, $icon, $size, $tip, $enabled)
+                        };
+                    }
+                    if btn!(eva::Icon::Open, 36.0, tr.tip_open, true)
                         .clicked()
                     {
                         self.open_dialog();
                     }
                     ui.add_space(8.0);
-                    if icon_button(
-                        ui,
-                        "visor://zoom_out.svg",
-                        36.0,
-                        tr.tip_zoom_out,
-                        has_img,
-                    )
-                    .clicked()
-                    {
+                    if btn!(eva::Icon::ZoomOut, 36.0, tr.tip_zoom_out, has_img).clicked() {
                         self.zoom = (self.effective_zoom(canvas_rect_cell.get()) / 1.25).max(0.02);
                     }
                     ui.add_space(4.0);
-                    if icon_button(ui, "visor://zoom_in.svg", 36.0, tr.tip_zoom_in, has_img)
-                        .clicked()
-                    {
+                    if btn!(eva::Icon::ZoomIn, 36.0, tr.tip_zoom_in, has_img).clicked() {
                         self.zoom = (self.effective_zoom(canvas_rect_cell.get()) * 1.25).min(40.0);
                     }
                     ui.add_space(4.0);
-                    if icon_button(
-                        ui,
-                        "visor://fit.svg",
-                        36.0,
-                        tr.tip_fit,
-                        has_img,
-                    )
-                    .clicked()
-                    {
+                    if btn!(eva::Icon::Fit, 36.0, tr.tip_fit, has_img).clicked() {
                         self.zoom = 0.0;
                         self.pan = Vec2::ZERO;
                     }
                     ui.add_space(16.0);
-                    if icon_button(ui, "visor://prev.svg", 42.0, tr.tip_prev, multi).clicked() {
+                    if btn!(eva::Icon::Prev, 42.0, tr.tip_prev, multi).clicked() {
                         self.goto(-1);
                     }
                     ui.add_space(10.0);
-                    let play_uri = if self.playing && animated {
-                        "visor://pause.svg"
-                    } else {
-                        "visor://play.svg"
-                    };
                     let play_tip = if animated {
                         if self.playing {
                             tr.tip_pause
@@ -1575,71 +1514,46 @@ impl eframe::App for Viewer {
                     } else {
                         tr.tip_no_anim
                     };
-                    if icon_button(ui, play_uri, 52.0, play_tip, animated).clicked() {
+                    if btn!(
+                        if self.playing && animated { eva::Icon::Pause } else { eva::Icon::Play },
+                        52.0,
+                        play_tip,
+                        animated
+                    )
+                    .clicked()
+                    {
                         self.playing = !self.playing;
                         self.anim_start = Instant::now();
                     }
                     ui.add_space(10.0);
-                    if icon_button(ui, "visor://next.svg", 42.0, tr.tip_next, multi).clicked() {
+                    if btn!(eva::Icon::Next, 42.0, tr.tip_next, multi).clicked() {
                         self.goto(1);
                     }
                     ui.add_space(16.0);
-                    if icon_button(
-                        ui,
-                        "visor://rotate_ccw.svg",
-                        36.0,
-                        tr.tip_rot_ccw,
-                        has_img,
-                    )
-                    .clicked()
-                    {
+                    if btn!(eva::Icon::RotateCcw, 36.0, tr.tip_rot_ccw, has_img).clicked() {
                         self.rotation_steps -= 1;
                     }
                     ui.add_space(4.0);
-                    if icon_button(
-                        ui,
-                        "visor://rotate_cw.svg",
-                        36.0,
-                        tr.tip_rot_cw,
-                        has_img,
-                    )
-                    .clicked()
-                    {
+                    if btn!(eva::Icon::RotateCw, 36.0, tr.tip_rot_cw, has_img).clicked() {
                         self.rotation_steps += 1;
                     }
                     ui.add_space(10.0);
-                    if icon_button(
-                        ui,
-                        "visor://delete.svg",
-                        36.0,
-                        tr.tip_delete,
-                        has_img,
-                    )
-                    .clicked()
-                    {
+                    if btn!(eva::Icon::Delete, 36.0, tr.tip_delete, has_img).clicked() {
                         self.request_delete();
                     }
                     ui.add_space(10.0);
-                    if icon_button(
-                        ui,
-                        "visor://wallpaper.svg",
-                        36.0,
-                        tr.tip_wallpaper,
-                        has_img,
-                    )
-                    .clicked()
-                    {
+                    if btn!(eva::Icon::Wallpaper, 36.0, tr.tip_wallpaper, has_img).clicked() {
                         self.request_wallpaper();
                     }
                     // El engranaje NO va en la fila centrada: se pinta como
-                    // overlay al borde derecho (ver capa foreground).
+                    // overlay al borde izquierdo (ver capa foreground).
                 });
             });
 
         // ----- lienzo central: ahora SÍ reserva el espacio restante -----
         let canvas_rect = {
             egui::CentralPanel::default()
-                .frame(Frame::new().fill(CANVAS))
+                .frame(Frame::new().fill(eva::BG))
                 .show(ctx, |ui| {
                     let (response, painter) =
                         ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
@@ -1650,20 +1564,20 @@ impl eframe::App for Viewer {
                 .inner
         };
 
-        // ----- capa decorativa: línea superior de la barra y contorno de drop,
-        // pintadas en Background para que queden DEBAJO de todo lo demás -----
+        // ----- capa decorativa: borde superior ámbar de la barra y contorno
+        // de drop, pintados en Background para que queden DEBAJO de todo -----
         let bottom = Rect::from_two_pos(
             Pos2::new(screen.min.x, screen.max.y - BAR_HEIGHT),
             screen.max,
         );
         let painter = ctx.layer_painter(LayerId {
             order: Order::Background,
-            id: egui::Id::new("acrylic"),
+            id: egui::Id::new("bar_edge"),
         });
         painter.rect_filled(
             Rect::from_two_pos(bottom.min, Pos2::new(bottom.max.x, bottom.min.y + 1.0)),
             CornerRadius::ZERO,
-            ACRYLIC_EDGE,
+            eva::border(),
         );
         if self.drop_hover {
             let inner = Rect::from_center_size(screen.center(), screen.size() - Vec2::splat(3.0));
@@ -1703,9 +1617,9 @@ impl eframe::App for Viewer {
             .text(
                 Pos2::new(bottom.max.x - 14.0, bar_cy),
                 Align2::RIGHT_CENTER,
-                counter_text,
-                FontId::proportional(13.0),
-                Color32::from_gray(185),
+                format!("//  {}  //", counter_text),
+                eva::readout(13.0),
+                eva::ACCENT,
             );
         }
 
@@ -1718,12 +1632,6 @@ impl eframe::App for Viewer {
                 Pos2::new(bottom.min.x + 34.0, bar_cy),
                 Vec2::splat(46.0),
             );
-            let image = egui::Image::new("visor://settings.svg")
-                .fit_to_exact_size(Vec2::splat(36.0))
-                .tint(Color32::WHITE);
-            let button = egui::Button::image(image)
-                .frame(false)
-                .min_size(Vec2::splat(46.0));
             let mut clicked = false;
             let mut hover = false;
             {
@@ -1740,7 +1648,13 @@ impl eframe::App for Viewer {
                     ui_builder,
                 );
                 ui.allocate_new_ui(egui::UiBuilder::new(), |ui| {
-                    let resp = ui.add(button);
+                    let resp = eva_icon_button(
+                        ui,
+                        eva::Icon::Gear,
+                        36.0,
+                        self.tr().tip_settings,
+                        true,
+                    );
                     hover = resp.hovered();
                     if resp.clicked() {
                         clicked = true;
@@ -1791,15 +1705,17 @@ impl eframe::App for Viewer {
                     ui.add_space(6.0);
                     ui.label(tr.opt_assoc);
                     ui.add_space(8.0);
+                    let apply_fill = eva::ACCENT;
+                    let unassoc_fill = eva::ALERT_LIFT;
                     ui.horizontal(|ui| {
                         if ui
-                            .add(egui::Button::new(tr.btn_apply).fill(rgba(40, 110, 200, 200)))
+                            .add(egui::Button::new(tr.btn_apply).fill(apply_fill))
                             .clicked()
                         {
                             do_assoc = true;
                         }
                         if ui
-                            .add(egui::Button::new(tr.opt_unassoc).fill(rgba(150, 70, 40, 200)))
+                            .add(egui::Button::new(tr.opt_unassoc).fill(unassoc_fill))
                             .clicked()
                         {
                             do_unassoc = true;
@@ -1831,9 +1747,9 @@ impl eframe::App for Viewer {
         // ----- estado / errores sobre el lienzo -----
         let status_y = screen.max.y - BAR_HEIGHT - 10.0;
         let text_color = if self.load_error.is_some() {
-            Color32::from_rgb(255, 130, 130)
+            eva::ALERT
         } else {
-            Color32::from_gray(150)
+            eva::muted()
         };
         let status_text = self
             .load_error
@@ -1846,8 +1762,8 @@ impl eframe::App for Viewer {
         .text(
             Pos2::new(screen.min.x + 12.0, status_y),
             Align2::LEFT_BOTTOM,
-            status_text,
-            FontId::proportional(12.5),
+            format!("▚  {}", status_text),
+            eva::readout(12.5),
             text_color,
         );
 
@@ -1874,7 +1790,7 @@ impl eframe::App for Viewer {
             if ctx.input(|i| i.key_pressed(Key::Escape)) {
                 cancel = true;
             }
-            egui::Window::new(tr.dlg_delete_title)
+            egui::Window::new(format!("// {}", tr.dlg_delete_title))
                 .collapsible(false)
                 .resizable(false)
                 .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
@@ -1893,7 +1809,7 @@ impl eframe::App for Viewer {
                                         .color(if sel { Color32::WHITE } else { Color32::from_gray(200) })
                                         .strong(),
                                 )
-                                .fill(if sel { rgba(200, 60, 60, 200) } else { Color32::TRANSPARENT }),
+                                .fill(if sel { eva::ALERT } else { Color32::TRANSPARENT }),
                             )
                             .clicked()
                         {
@@ -1906,7 +1822,7 @@ impl eframe::App for Viewer {
                                         .color(if !sel { Color32::WHITE } else { Color32::from_gray(200) })
                                         .strong(),
                                 )
-                                .fill(if !sel { rgba(90, 90, 100, 200) } else { Color32::TRANSPARENT }),
+                                .fill(if !sel { eva::SURFACE_2 } else { Color32::TRANSPARENT }),
                             )
                             .clicked()
                         {
@@ -1949,7 +1865,7 @@ impl eframe::App for Viewer {
             if ctx.input(|i| i.key_pressed(Key::Escape)) {
                 cancel = true;
             }
-            egui::Window::new(tr.dlg_wallpaper_title)
+            egui::Window::new(format!("// {}", tr.dlg_wallpaper_title))
                 .collapsible(false)
                 .resizable(false)
                 .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
@@ -1968,7 +1884,7 @@ impl eframe::App for Viewer {
                                         .color(if sel { Color32::WHITE } else { Color32::from_gray(200) })
                                         .strong(),
                                 )
-                                .fill(if sel { rgba(40, 110, 200, 200) } else { Color32::TRANSPARENT }),
+                                .fill(if sel { eva::ACCENT } else { Color32::TRANSPARENT }),
                             )
                             .clicked()
                         {
@@ -1981,7 +1897,7 @@ impl eframe::App for Viewer {
                                         .color(if !sel { Color32::WHITE } else { Color32::from_gray(200) })
                                         .strong(),
                                 )
-                                .fill(if !sel { rgba(90, 90, 100, 200) } else { Color32::TRANSPARENT }),
+                                .fill(if !sel { eva::SURFACE_2 } else { Color32::TRANSPARENT }),
                             )
                             .clicked()
                         {
@@ -2035,7 +1951,11 @@ impl eframe::App for Viewer {
 impl Viewer {
     /// Dibuja la imagen con zoom/pan/rotación, con clip al lienzo.
     fn paint_canvas(&mut self, painter: &Painter, canvas: Rect, ui: &egui::Ui) {
-        painter.rect_filled(canvas, CornerRadius::ZERO, CANVAS);
+        painter.rect_filled(
+            canvas,
+            CornerRadius::ZERO,
+            eva::BG,
+        );
 
         // --- entrada: rueda = zoom al cursor, arrastre = pan ---
         let scroll = ui.input(|i| i.raw_scroll_delta);
