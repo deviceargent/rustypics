@@ -1,6 +1,6 @@
 [package]
 name = "rustypics"
-version = "0.1.0"
+version = "1.0.1"
 edition = "2021"
 description = "Visor de imágenes nativo y ultraligero para Windows (Rust + egui)"
 authors = ["RustyPics contributors"]

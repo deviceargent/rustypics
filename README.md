@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/deviceargent/rustypics/releases/latest/download/rustypics-0.1.0-x86_64.msi"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-F08724?style=for-the-badge&logo=windows11&logoColor=white"></a>
+<a href="https://github.com/deviceargent/rustypics/releases/latest/download/rustypics-1.0.1-x86_64.msi"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-F08724?style=for-the-badge&logo=windows11&logoColor=white"></a>
 <br>
 <sub>Per-user install, no admin. Adds a Start Menu shortcut and registers in <i>Add or remove programs</i>.</sub>
 </p>
@@ -64,7 +64,7 @@ PNG, JPEG, GIF (animated), WebP (static and animated), BMP, ICO, TIFF, HEIC/HEIF
 
 ## Install
 
-Download `rustypics-0.1.0-x86_64.msi` from the [latest release](https://github.com/deviceargent/rustypics/releases/latest) and run it. Per-user install, no admin required.
+Download `rustypics-1.0.1-x86_64.msi` from the [latest release](https://github.com/deviceargent/rustypics/releases/latest) and run it. Per-user install, no admin required.
 
 ## Build from source
 
@@ -134,7 +134,7 @@ MIT
 </table>
 
 <p align="center">
-<a href="https://github.com/deviceargent/rustypics/releases/latest/download/rustypics-0.1.0-x86_64.msi"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Descargar_para_Windows-F08724?style=for-the-badge&logo=windows11&logoColor=white"></a>
+<a href="https://github.com/deviceargent/rustypics/releases/latest/download/rustypics-1.0.1-x86_64.msi"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Descargar_para_Windows-F08724?style=for-the-badge&logo=windows11&logoColor=white"></a>
 <br>
 <sub>Instalación por usuario, sin admin. Agrega acceso directo en el menú Inicio.</sub>
 </p>
@@ -176,7 +176,7 @@ PNG, JPEG, GIF (animado), WebP (estático y animado), BMP, ICO, TIFF, HEIC/HEIF 
 
 ## Instalar
 
-Descargá `rustypics-0.1.0-x86_64.msi` desde [releases](https://github.com/deviceargent/rustypics/releases/latest). Instalación por usuario, sin admin.
+Descargá `rustypics-1.0.1-x86_64.msi` desde [releases](https://github.com/deviceargent/rustypics/releases/latest). Instalación por usuario, sin admin.
 
 ## Compilar
 
